@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>해양과학조사 전략도면</title>
+
+  <script src="https://code.jquery.com/jquery-3.1.1.min.js"></script>
+
+  <!-- 기본맵용 OpenLayers2 -->
+  <script src="https://openlayers.org/api/2.13.1/OpenLayers.js"></script>
+
+  <script src="http://www.khoa.go.kr/oceanmap/js/proj4js-1.1.0/lib/proj4js.js"></script>
+  <script src="http://www.khoa.go.kr/oceanmap/js/proj4js-1.1.0/lib/defs/EPSG5179.js"></script>
+  <script src="http://www.khoa.go.kr/oceanmap/js/gis/OtmsApi.js"></script>
+
+  <link rel="stylesheet" href="/css/map.css">
+
+  <!-- 기본맵 API -->
+  <script src="http://www.khoa.go.kr/oceanmap/BASEMAP/otmsBasemapApi.do?ServiceKey=45FF0DA36863FE5D975E63CB6"></script>
+
+  <!-- 분리한 JS -->
+  <script src="/js/map.js"></script>
+
+  <!-- 공통 함수, 팝업, 필드명 매칭 JS -->
+  <script src="/js/layer-common.js"></script>
+
+  <script src="/js/field-map-territory.js"></script>
+  <script src="/js/field-map-admin.js"></script>
+  
+  <!-- 해양영토 관련 JS -->
+  <script src="/js/layer-territory.js"></script>
+
+  <!-- 행정정보 관련 JS -->  
+  <script src="/js/layer-admin.js"></script>
+</head>
+
+<body onload="init()">
+  <nav class="logo-pagename">
+    <div class="nav-wrapper">
+      <div class="left">
+        <img src="/img/Cway7_CI_gray.png" alt="Cway7 로고" class="logo-img">
+      </div>
+
+      <div class="title">
+        ⚓
+        <span>해양과학조사 전략도면</span>
+      </div>
+
+      <div class="right">
+        <button type="button">테스트</button>
+        <button type="button">테스트</button>
+        <button type="button" class="primary">테스트</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="map-wrapper">
+    <div id="map"></div>
+
+    <!-- 왼쪽 레이어 패널 -->
+    <div id="layerPanel" class="layer-panel"></div>
+  </div>
+</body>
+</html>
