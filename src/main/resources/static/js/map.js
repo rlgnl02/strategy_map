@@ -1,196 +1,316 @@
-var SERVICE_KEY = "45FF0DA36863FE5D975E63CB6";
+/**
+ * 지도 초기화 및 KHOA 기본 배경지도 생성을 담당하는 JS
+ */
 
 var baseMap;
-var baseLayer;
-var encMap = null;
-var encLoaded = false;
 
-OpenLayers.IMAGE_RELOAD_ATTEMPTS = 3;
-OpenLayers.Util.onImageLoadErrorColor = "transparent";
+var baseLayer;
+
+var lastWheelZoomTime = 0;
+
+var WHEEL_ZOOM_INTERVAL_MS = 400;
+
 
 /**
- * OpenLayers 2.13.1 + 최신 Chrome passive wheel 이벤트 대응
+ * KHOA 타일 좌표 계산 기준 범위
+ *
+ * 이 값은 타일 계산 기준이므로 변경하지 않는다.
  */
-(function patchOpenLayersPassiveEvent() {
-  if (!window.OpenLayers || !OpenLayers.Event) return;
+var KHOA_TILE_EXTENT = new OpenLayers.Bounds(
 
-  OpenLayers.Event.stop = function (evt, allowDefault) {
-    if (!allowDefault) {
-      try {
-        if (evt.preventDefault) {
-          evt.preventDefault();
-        } else {
-          evt.returnValue = false;
-        }
-      } catch (e) {}
-    }
+  -200000.0,
 
-    try {
-      if (evt.stopPropagation) {
-        evt.stopPropagation();
-      } else {
-        evt.cancelBubble = true;
-      }
-    } catch (e) {}
-  };
+  -3015.4524155292,
 
-  OpenLayers.Event.preventDefault = function (evt) {
-    try {
-      if (evt.preventDefault) {
-        evt.preventDefault();
-      } else {
-        evt.returnValue = false;
-      }
-    } catch (e) {}
-  };
-})();
+  3803015.45241553,
 
+  4000000.0
+
+);
+
+
+/**
+ * KHOA 실제 정상 타일 제공 범위
+ *
+ * L06 기준으로 확인한 정상 타일 범위:
+ * - x: 0 ~ 6
+ * - y: 54 ~ 62
+ *
+ * maxExtent와는 별도로
+ * 실제 사용자가 이동할 수 있는 범위만 제한한다.
+ */
+var KHOA_COVERAGE_EXTENT = new OpenLayers.Bounds(
+
+  -200000.0,
+
+  -1003769.314464,
+
+  3302638.521088,
+
+  3499623.069792
+
+);
+
+
+OpenLayers.IMAGE_RELOAD_ATTEMPTS = 3;
+
+OpenLayers.Util.onImageLoadErrorColor = "transparent";
+
+
+/**
+ * 페이지 로딩 시 호출되는 최초 진입 함수
+ */
 function init() {
+
   initBaseMap();
+
 }
 
+
+/**
+ * KHOA 기본 배경지도와 OpenLayers 지도 객체 생성
+ */
 function initBaseMap() {
+
   baseLayer = OtmsLayer;
 
   baseMap = new OpenLayers.Map("map", {
+
     projection: new OpenLayers.Projection("EPSG:5179"),
+
     displayProjection: new OpenLayers.Projection("EPSG:4326"),
-    maxExtent: new OpenLayers.Bounds(
-      -200000.0,
-      -3015.4524155292,
-      3803015.45241553,
-      4000000.0
-    ),
-    restrictedExtent: new OpenLayers.Bounds(
-      37953.1466,
-      1126946.7253,
-      2152527.8074,
-      2873292.7040
-    ),
+
+
+    /**
+     * KHOA 타일 좌표 계산 기준 범위
+     */
+    maxExtent: KHOA_TILE_EXTENT.clone(),
+
+
+    /**
+     * 실제 정상 타일 제공 범위
+     *
+     * 이 범위 밖으로는 이동하지 못하도록
+     * OpenLayers 자체 기능으로 제한한다.
+     */
+    restrictedExtent: KHOA_COVERAGE_EXTENT.clone(),
+
+
     allOverlays: true,
+
+
+    /**
+     * KHOA 타일 해상도와 줌 단계 유지
+     *
+     * 개방해에서 확인한 zoom 1의 resolution도
+     * 977.2986945로 동일하다.
+     */
     maxResolution: 1954.597389,
-    numZoomLevels: 11,
-    zoom: 2,
-    minZoom: 0,
+
+    numZoomLevels: 5,
+
     transitionEffect: null,
+
     layers: [baseLayer],
+
     controls: []
+
   });
 
-  baseMap.setCenter(new OpenLayers.LonLat(970000, 1780000), 1);
 
-  baseMap.addControl(new OpenLayers.Control.Navigation({
-    handleRightClicks: true,
-    zoomWheelEnabled: true
-  }));
+  /**
+   * 초기 중심 및 줌 단계
+   *
+   * 개방해 사이트의 실제 초기 화면에서 확인한 값:
+   * center     = [956498.5710969, 1819967.0629328]
+   * zoom       = 1
+   * resolution = 977.2986945
+   */
+  baseMap.setCenter(
 
+    new OpenLayers.LonLat(
+      956498.5710969,
+      1819967.0629328
+    ),
+
+    1
+
+  );
+
+
+  /**
+   * 지도 드래그 및 Navigation 설정
+   *
+   * OpenLayers 기본 휠 줌은 끄고
+   * installControlledWheelZoom()에서 직접 제어한다.
+   */
+  baseMap.addControl(
+
+    new OpenLayers.Control.Navigation({
+
+      handleRightClicks: true,
+
+      zoomWheelEnabled: false,
+
+      dragPanOptions: {
+
+        enableKinetic: false
+
+      }
+
+    })
+
+  );
+
+
+  /**
+   * 휠 줌 제어
+   */
+  installControlledWheelZoom();
+
+
+  /**
+   * 해양영토 레이어 설정 등록
+   */
   if (typeof initTerritoryLayers === "function") {
+
     initTerritoryLayers();
+
   }
 
+
+  /**
+   * 조사구역 및 행정정보 레이어 설정 등록
+   */
   if (typeof initAdminLayers === "function") {
+
     initAdminLayers();
+
   }
 
+
+  /**
+   * 활동정보 레이어 설정 등록
+   */
+  if (typeof initActivityLayers === "function") {
+
+    initActivityLayers();
+
+  }
+
+
+  /**
+   * 조사정보 레이어 설정 등록
+   */
+  if (typeof initSurveyLayers === "function") {
+
+    initSurveyLayers();
+
+  }
+
+
+  /**
+   * 레이어 패널 생성 및 기본 레이어 로딩
+   */
   initLayerPanel();
 
+
+  /**
+   * HTML 배치 완료 후 지도 크기 재계산
+   */
   setTimeout(function () {
+
     baseMap.updateSize();
+
   }, 300);
+
 }
 
-function changeMap(type) {
-  if (type === "base") {
-    showElement("map", true);
-    showElement("encMap", false);
 
-    if (baseMap) {
-      setTimeout(function () {
-        baseMap.updateSize();
-      }, 100);
+/**
+ * 휠 입력이 한 번에 여러 줌 단계로 누적되지 않도록 제한한다.
+ *
+ * 지정된 시간 동안 최초 입력 한 번만 반영하며
+ * 한 번에 한 단계씩 확대·축소한다.
+ */
+function installControlledWheelZoom() {
+
+  var mapElement = document.getElementById("map");
+
+  if (!mapElement) return;
+
+
+  mapElement.addEventListener(
+
+    "wheel",
+
+    function (event) {
+
+      event.preventDefault();
+
+
+      var currentTime = Date.now();
+
+
+      if (
+
+        currentTime - lastWheelZoomTime <
+
+        WHEEL_ZOOM_INTERVAL_MS
+
+      ) {
+
+        return;
+
+      }
+
+
+      lastWheelZoomTime = currentTime;
+
+
+      if (event.deltaY < 0) {
+
+        baseMap.zoomIn();
+
+      } else if (event.deltaY > 0) {
+
+        baseMap.zoomOut();
+
+      }
+
+    },
+
+    {
+
+      passive: false
+
     }
 
-    return;
+  );
+
+}
+
+
+/**
+ * 중간보고용 이미지 생성 시험 버튼 안내를 표시한다.
+ * 실제 도엽 이미지 생성 기능이 연결되면 이 함수를 생성 요청으로 교체한다.
+ */
+var strategyImageNoticeTimer = null;
+
+function showStrategyMapImageNotice() {
+
+  var notice = document.getElementById("strategyImageNotice");
+
+  if (!notice) return;
+
+  notice.classList.add("is-visible");
+
+  if (strategyImageNoticeTimer) {
+    clearTimeout(strategyImageNoticeTimer);
   }
 
-  if (type === "enc") {
-    showElement("map", false);
-    showElement("encMap", true);
+  strategyImageNoticeTimer = setTimeout(function () {
+    notice.classList.remove("is-visible");
+  }, 3000);
 
-    if (!encLoaded) {
-      initEncMap();
-    } else {
-      setTimeout(function () {
-        encMap.updateSize();
-      }, 300);
-    }
-  }
-}
-
-function showElement(id, visible) {
-  var el = document.getElementById(id);
-  if (el) el.style.display = visible ? "block" : "none";
-}
-
-function initEncMap() {
-  encLoaded = true;
-
-  var script = document.createElement("script");
-
-  script.src =
-    "http://www.khoa.go.kr/oceanmap/BASEMAP_ENC573857/otmsVectormapApi.do?ServiceKey="
-    + SERVICE_KEY
-    + "&version=2";
-
-  script.onload = function () {
-    var vectorUrl = getVectorMapUrl();
-
-    if (!vectorUrl) {
-      alert("전자해도 vectorMapUrl 변수를 찾지 못했습니다.");
-      return;
-    }
-
-    encMap = new ol.Map({
-      target: "encMap",
-      layers: [
-        new ol.layer.Tile({
-          source: new ol.source.TileWMS({
-            url: vectorUrl,
-            params: {
-              LAYERS: "BASEMAP",
-              FORMAT: "image/png",
-              VERSION: "1.1.1",
-              TILED: true
-            },
-            serverType: "mapserver"
-          })
-        })
-      ],
-      view: new ol.View({
-        projection: "EPSG:3857",
-        center: ol.proj.fromLonLat([127.8, 36.2]),
-        zoom: 7
-      })
-    });
-
-    setTimeout(function () {
-      encMap.updateSize();
-      encMap.getView().setCenter(ol.proj.fromLonLat([127.8, 36.2]));
-      encMap.getView().setZoom(7);
-    }, 500);
-  };
-
-  script.onerror = function () {
-    alert("전자해도 API 스크립트를 불러오지 못했습니다.");
-  };
-
-  document.body.appendChild(script);
-}
-
-function getVectorMapUrl() {
-  return window.vectorMapUrl ||
-         window._vectorMapUrl ||
-         window.vectorMapUrl1 ||
-         window._vectorMapUrl1 ||
-         null;
 }

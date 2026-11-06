@@ -1,0 +1,23 @@
+.ais-track-query { padding: 4px 0 12px; font-size: 13px; line-height: 1.5; }
+.ais-track-query h3 { margin: 0 28px 12px 0; color: #173459; font-size: 17px; }
+.ais-track-query p { margin: 6px 0; }
+.ais-vessel-summary { display: grid; gap: 2px; margin-bottom: 12px; padding: 10px 12px; border-radius: 7px; background: #f2f6fb; color: #43566d; }
+.ais-vessel-summary strong { color: #173459; font-size: 15px; }
+.ais-vessel-summary span { font-size: 12px; }
+.ais-query-guide { color: #334a63; }
+.ais-date-range { display: flex; gap: 10px; margin-bottom: 5px; }
+.ais-date-range label { display: flex; flex: 1; flex-direction: column; gap: 3px; }
+.ais-date-range input { min-width: 0; width: 100%; box-sizing: border-box; padding: 5px; }
+.ais-query-actions { display: flex; gap: 8px; margin: 10px 0; }
+.ais-query-actions button, .ais-query-status button { padding: 7px 10px; border: 1px solid #b6c3d7; border-radius: 5px; cursor: pointer; background: white; color: #173459; }
+.ais-query-actions button[type=submit] { width: 100%; background: #24599a; color: white; font-weight: bold; }
+.ais-query-actions button:disabled { opacity: .6; cursor: wait; }
+.ais-query-error { color: #b71c1c; }
+.ais-query-status { position: absolute; right: 12px; bottom: 16px; z-index: 1100; max-width: min(620px, calc(100% - 300px)); padding: 10px 12px; border-radius: 7px; background: rgba(255,255,255,.96); box-shadow: 0 2px 10px #0003; font-size: 13px; }
+.ais-query-status[hidden] { display: none; }
+.ais-vessel-popup { position: absolute; top: 62px; right: 12px; z-index: 1200; width: 380px; max-width: calc(100% - 48px); max-height: calc(100% - 180px); overflow: auto; padding: 16px; box-sizing: border-box; border-radius: 9px; background: white; box-shadow: 0 3px 14px #0004; }
+.ais-vessel-popup[hidden] { display: none; }
+.ais-vessel-close { position: absolute; top: 5px; right: 7px; border: none; background: transparent; color: #173459; font-size: 24px; cursor: pointer; }
+.ais-query-status span { display: block; margin-bottom: 7px; line-height: 1.5; white-space: pre-line; }
+.ais-available-range, .ais-query-help { display: block; color: #66778b; }
+@media (max-width: 650px) { .ais-query-status { max-width: calc(100% - 48px); } }

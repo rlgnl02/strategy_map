@@ -4,34 +4,40 @@
   <meta charset="UTF-8">
   <title>해양과학조사 전략도면</title>
 
-  <script src="https://code.jquery.com/jquery-3.1.1.min.js"></script>
-
-  <!-- 기본맵용 OpenLayers2 -->
+  <!-- OpenLayers 2 -->
   <script src="https://openlayers.org/api/2.13.1/OpenLayers.js"></script>
 
-  <script src="http://www.khoa.go.kr/oceanmap/js/proj4js-1.1.0/lib/proj4js.js"></script>
-  <script src="http://www.khoa.go.kr/oceanmap/js/proj4js-1.1.0/lib/defs/EPSG5179.js"></script>
-  <script src="http://www.khoa.go.kr/oceanmap/js/gis/OtmsApi.js"></script>
+  <!-- KHOA 기본맵 좌표계/API -->
+  <script src="https://www.khoa.go.kr/oceanmap/js/proj4js-1.1.0/lib/proj4js.js"></script>
+  <script src="https://www.khoa.go.kr/oceanmap/js/proj4js-1.1.0/lib/defs/EPSG5179.js"></script>
+  <script src="https://www.khoa.go.kr/oceanmap/js/gis/OtmsApi.js"></script>
+  <script src="https://www.khoa.go.kr/oceanmap/BASEMAP/otmsBasemapApi.do?ServiceKey=45FF0DA36863FE5D975E63CB6"></script>
 
-  <link rel="stylesheet" href="/css/map.css">
+  <!-- CSS -->
+  <link rel="stylesheet" href="/css/map.css?v=20260909-2">
+  <link rel="stylesheet" href="/css/ais-track-query.css?v=20260831-3">
 
-  <!-- 기본맵 API -->
-  <script src="http://www.khoa.go.kr/oceanmap/BASEMAP/otmsBasemapApi.do?ServiceKey=45FF0DA36863FE5D975E63CB6"></script>
+  <!-- 공통 레이어/팝업/스타일 함수 -->
+  <script src="/js/map-style-rules.js?v=20260908-6"></script>
+  <script src="/js/layer-common.js?v=20260908-4"></script>
+  <script src="/js/ais-track-query.js?v=20260908-10"></script>
 
-  <!-- 분리한 JS -->
-  <script src="/js/map.js"></script>
-
-  <!-- 공통 함수, 팝업, 필드명 매칭 JS -->
-  <script src="/js/layer-common.js"></script>
-
+  <!-- 필드명 한글 매핑 -->
   <script src="/js/field-map-territory.js"></script>
   <script src="/js/field-map-admin.js"></script>
-  
-  <!-- 해양영토 관련 JS -->
-  <script src="/js/layer-territory.js"></script>
+  <script src="/js/field-map-activity.js?v=20260824-2"></script>
 
-  <!-- 행정정보 관련 JS -->  
-  <script src="/js/layer-admin.js"></script>
+  <!-- 레이어 설정 -->
+  <script src="/js/layer-territory.js?v=20260909-2"></script>
+  <script src="/js/layer-admin.js?v=20260909-1"></script>
+  <script src="/js/layer-activity.js?v=20260909-1"></script>
+  <!-- <script src="/js/layer-survey.js?v=20260908-4"></script> -->
+
+  <!-- 지도 초기화 -->
+  <script src="/js/map.js?v=20260909-1"></script>
+
+  <!-- VWorld 상세지도 -->
+  <script src="/js/vworld-map.js?v=20260908-3"></script>
 </head>
 
 <body onload="init()">
@@ -55,10 +61,60 @@
   </nav>
 
   <div class="map-wrapper">
+    <!-- KHOA 기본 지도 -->
     <div id="map"></div>
+
+    <!-- VWorld 상세 지도 -->
+    <div id="vworldMap"></div>
+
+    <!-- 오른쪽 위 배경지도 전환 버튼 -->
+    <div class="map-switcher">
+      <button
+        type="button"
+        class="strategy-image-generate-button"
+        onclick="showStrategyMapImageNotice()"
+        title="선택 도엽 기준 이미지 생성 기능은 현재 개발 중입니다."
+      >
+        전략도면 이미지 생성 <span>시험</span>
+      </button>
+      <button type="button" onclick="changeBaseMap('khoa')">KHOA 전체지도</button>
+      <button type="button" onclick="changeBaseMap('vworld')">AIS 상세(VWorld)</button>
+    </div>
+
+    <div id="strategyImageNotice" class="strategy-image-notice" role="status" aria-live="polite">
+      선택 도엽 기준 이미지 생성 기능을 개발 중입니다.
+    </div>
 
     <!-- 왼쪽 레이어 패널 -->
     <div id="layerPanel" class="layer-panel"></div>
+    <section id="aisVesselQueryPopup" class="ais-vessel-popup" role="dialog" aria-label="선박 항적 조회" hidden>
+      <button class="ais-vessel-close" type="button" aria-label="선박 조회 닫기" onclick="AisTrackQuery.dismissVesselPopup()">×</button>
+      <div id="aisVesselQueryBody"></div>
+    </section>
+    <div id="aisTrackQueryStatus" class="ais-query-status" hidden>
+      <span id="aisTrackQueryText" role="status" aria-live="polite"></span>
+      <button type="button" onclick="AisTrackQuery.reset()">항적 닫기</button>
+    </div>
+  </div>
+
+  <div
+    id="strategyMapModal"
+    class="strategy-map-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="strategyMapModalTitle"
+    onclick="closeStrategyMapPreview(event)"
+  >
+    <div class="strategy-map-modal-dialog">
+      <div class="strategy-map-modal-header">
+        <strong id="strategyMapModalTitle">전략도면</strong>
+        <button type="button" onclick="closeStrategyMapPreview(event)" aria-label="전략도면 닫기">×</button>
+      </div>
+      <div class="strategy-map-modal-image-wrap">
+        <img id="strategyMapModalImage" alt="">
+      </div>
+    </div>
   </div>
 </body>
 </html>

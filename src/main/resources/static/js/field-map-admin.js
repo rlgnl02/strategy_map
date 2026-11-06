@@ -1,5 +1,16 @@
+/**
+ * 행정정보/조사구역 레이어 속성 필드명 한글 매핑 JS
+ *
+ * - GeoJSON/WFS 속성 키를 팝업에서 보기 좋은 한글명으로 변환한다.
+ * - layer-common.js의 registerFieldNameMap()에 등록되어 팝업 생성 시 사용된다.
+ * - 실제 데이터 값은 바꾸지 않고, 화면에 표시되는 필드명만 변경한다.
+ */
+
 console.log("field-map-admin.js 로딩됨");
 
+/**
+ * 행정정보/조사구역 레이어에서 사용하는 속성 키와 한글 표시명을 정의한다.
+ */
 var FIELD_NAME_MAP_ADMIN = {
 
   // =========================
@@ -178,6 +189,9 @@ var FIELD_NAME_MAP_ADMIN = {
   exmn_inst: "조사기관"
 };
 
+/**
+ * 행정정보 필드명 매핑 정보를 공통 팝업 필드명 매핑 객체에 등록한다.
+ */
 registerFieldNameMap(FIELD_NAME_MAP_ADMIN);
 
 console.log("행정정보 필드맵 등록 완료:", FIELD_NAME_MAP);
